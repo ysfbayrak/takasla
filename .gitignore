@@ -1,0 +1,47 @@
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+/.aws/
+/.codex/
+/.agents/
+*.key
+*.p12
+*.jks
+*.pem
+application-local.properties
+application-local.yml
+application-local.yaml
+/compose.override.yaml
+/compose.override.yml
+
+# Maven and frontend build output
+target/
+*.class
+node_modules/
+/web/dist/
+/web/coverage/
+*.tsbuildinfo
+
+# Logs, test output and Python caches
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+playwright-report/
+test-results/
+
+# Local PostgreSQL data and backups
+/pgdata/
+/backups/
+*.dump
+*.sql.gz
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db

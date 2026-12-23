@@ -4,9 +4,21 @@ Takasla lets two people exchange secondhand items. An offer can include several 
 
 Spring Boot serves the React interface and the REST API. Spring JDBC connects to PostgreSQL. The interface, built-in messages and documentation use English. Members can write in any language.
 
+## Database scripts
+
+The database starts from these scripts. `db/init.sh` runs V1, the role script and V2 in one transaction when the database volume is first created.
+
+| File | Contents |
+|---|---|
+| `db/migrations/V1__schema.sql` | Twelve tables, primary, foreign, unique and check constraints, eight indexes and the `user_ratings` view |
+| `db/role.sql` | Application role `takasla_app` with the minimum table privileges |
+| `db/migrations/V2__phase3.sql` | Cascading foreign keys, three triggers, the `listing_details` and `offer_details` views and two stored procedures |
+| `db/dev.sql` | Sample data for all listing and offer states and four deal states |
+| `db/tests/` | Schema, Phase III and index plan tests |
+
 ## Run with Docker Compose
 
-Use Linux with Docker Engine, Docker Compose v2 and OpenSSL. The first build requires internet access. Run the commands from the project root.
+Use Docker Engine or Docker Desktop with Compose v2 and OpenSSL. The commands work on Linux and macOS. On Windows, run them in WSL. The first build requires internet access. Run the commands from the project root.
 
 1. Create local credentials. This command retains existing values. Keep the file private.
 
@@ -78,7 +90,7 @@ Refresh the page and open **Admin** to review reports and manage suspensions.
 
 ### Optional sample data
 
-Run this command once in an empty development database. The sample accounts have no usable passwords. Use your own accounts to test a trade.
+Run this command once on a development database. It adds six accounts, nineteen listings, ten offers and five deals in different states. Each sample account signs in with its email and the password `Takasla123!`. Use `admin@takasla.test` for the administrator. The script stops without changes if the sample data already exists.
 
 ```sh
 docker compose exec -T db psql -U postgres -d takasla < db/dev.sql

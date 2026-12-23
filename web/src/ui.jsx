@@ -12,25 +12,33 @@ import {
 } from "lucide-react";
 
 export const labels = {
-  Active: "Aktif",
-  Locked: "Kilitli",
-  Traded: "Takas edildi",
-  Removed: "Kaldırıldı",
-  Pending: "Beklemede",
-  Accepted: "Kabul edildi",
-  Rejected: "Reddedildi",
-  Cancelled: "İptal edildi",
-  ShipmentPending: "Kargo bekleniyor",
-  InTransit: "Yolda",
-  Completed: "Tamamlandı",
-  Disputed: "Uyuşmazlık",
+  Active: "Active",
+  Locked: "Locked",
+  Traded: "Traded",
+  Removed: "Removed",
+  Pending: "Pending",
+  Accepted: "Accepted",
+  Rejected: "Rejected",
+  Cancelled: "Cancelled",
+  ShipmentPending: "Awaiting shipment",
+  InTransit: "In transit",
+  Completed: "Completed",
+  Disputed: "Disputed",
 };
-export const categories = ["Elektronik", "Ev ve yaşam", "Kitap", "Spor", "Giyim", "Hobi", "Diğer"];
-export const conditions = ["Yeni", "Yeni gibi", "İyi", "Kullanılmış"];
+export const categories = [
+  "Electronics",
+  "Home & living",
+  "Books",
+  "Sports",
+  "Clothing",
+  "Hobbies",
+  "Other",
+];
+export const conditions = ["New", "Like new", "Good", "Used"];
 export const images = (l) => JSON.parse(l?.images || "[]");
 export const fields = (e) => Object.fromEntries(new FormData(e.currentTarget));
 export const price = (value) =>
-  Number(value).toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
+  Number(value).toLocaleString("en-US", { style: "currency", currency: "TRY" });
 
 export function Dialog({ title, close, children }) {
   const ref = useRef();
@@ -49,7 +57,7 @@ export function Dialog({ title, close, children }) {
       <section>
         <div className="row">
           <h2>{title}</h2>
-          <button className="icon" aria-label="Kapat" onClick={close}>
+          <button className="icon" aria-label="Close" onClick={close}>
             <X />
           </button>
         </div>
@@ -78,14 +86,14 @@ export function Hero() {
     <section className="hero">
       <div>
         <b>
-          <ArrowLeftRight size={16} /> TAKASLA PAZARI
+          <ArrowLeftRight size={16} /> TAKASLA MARKETPLACE
         </b>
         <h1>
-          Kullanmadığını ver.
+          Trade what you have.
           <br />
-          <em>Aradığını bul.</em>
+          <em>Find what you need.</em>
         </h1>
-        <p>Eşyalarını listele, teklif ver ve güvenle takas et.</p>
+        <p>List an item and make an offer to another member.</p>
       </div>
       <svg viewBox="0 0 440 220" aria-hidden="true">
         <circle cx="226" cy="112" r="104" fill="#d9ead2" />
@@ -132,17 +140,17 @@ export function ListingForm({ listing: l, save }) {
       }}
     >
       <label>
-        İlan başlığı
+        Listing title
         <input required name="title" maxLength="150" defaultValue={l?.title} />
       </label>
       <label>
-        Açıklama
+        Description
         <textarea required name="description" maxLength="5000" defaultValue={l?.description} />
       </label>
       <div className="pair">
         {[
-          ["category", "Kategori", categories],
-          ["condition", "Durum", conditions],
+          ["category", "Category", categories],
+          ["condition", "Condition", conditions],
         ].map(([key, name, list]) => (
           <label key={key}>
             {name}
@@ -155,15 +163,15 @@ export function ListingForm({ listing: l, save }) {
         ))}
       </div>
       <label>
-        Görsel bağlantıları
+        Image URLs
         <textarea
           name="images"
           rows="3"
           defaultValue={images(l).join("\n")}
-          placeholder="Her satıra bir https:// adresi, en fazla 5 görsel"
+          placeholder="Enter up to 5 HTTPS links, one per line"
         />
       </label>
-      <button>İlanı kaydet</button>
+      <button>Save listing</button>
     </form>
   );
 }
@@ -186,8 +194,8 @@ export function Proposal({ listing, offer, all, user, save }) {
       }}
     >
       {[
-        [user.user_id, "offered", "Vereceklerim"],
-        [receiver, "requested", "İstediklerim"],
+        [user.user_id, "offered", "Items you offer"],
+        [receiver, "requested", "Items you request"],
       ].map(([uid, key, title]) => (
         <fieldset key={key}>
           <legend>{title}</legend>
@@ -207,14 +215,14 @@ export function Proposal({ listing, offer, all, user, save }) {
         </fieldset>
       ))}
       <label>
-        Nakit farkı (₺)
+        Cash difference (TRY)
         <input type="number" name="cash" required step=".01" defaultValue={offer?.cash_difference ?? 0} />
       </label>
       <small>
-        Pozitif tutarı sen ödersin. Negatif tutarı karşı taraf öder. Ödemeyi taraflar platform dışında
-        yapar.
+        Enter a positive amount to pay or a negative amount to receive. Settle the difference outside
+        Takasla.
       </small>
-      <button>Teklifi gönder</button>
+      <button>Send offer</button>
     </form>
   );
 }

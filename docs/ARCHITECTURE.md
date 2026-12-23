@@ -1,39 +1,38 @@
-# Mimari
+# System architecture
 
-Tarayıcı → Spring Security → Api → Accounts / Market / Trades / Deals → Sql → PostgreSQL.
+Spring Boot serves the React interface and the REST API from the same origin. Spring Security checks bearer tokens before Spring MVC dispatches a request.
 
-Spring Boot aynı sunucudan React dosyalarını ve /api uçlarını sunar.
-Dashboard, profil ve takas geçmişi sorgularını birleştirir. Kullanıcı paneli tutarlı bir veritabanı anlık görüntüsü okur.
+## Components
 
-| Bileşen | Sorumluluk |
+| Component | Responsibility |
 |---|---|
-| web/src/main.jsx | Oturum, arama, ilanlar, favoriler, profil ve bildirimler |
-| web/src/ui.jsx | İlan formları, görseller ve çok ürünlü teklif seçimi |
-| web/src/Trade.jsx | Mesaj, kabul, kargo, değerlendirme ve yönetim |
-| SecurityConfig, Accounts | BCrypt parola özeti, imzalı JSON Web Token (JWT), güncel rol ve askı kontrolü |
-| Market | İlan sahipliği, görsel sırası, kaldırma ve çakışan teklifler |
-| Trades | Teklif tarafları, ürünler, özel mesajlar ve atomik kabul |
-| Deals | Teslimat, puan, şikâyet ve yönetici işlemleri |
-| Writes, UnitOfWork | İşlem sınırı ve PostgreSQL 40P01 hatasında en fazla üç deneme |
-| Sql | Parametreli JDBC erişimi ve bağımsız sorgu günlüğü |
+| web/src/main.jsx | Session, search, listings, favorites, profiles and notifications |
+| web/src/ui.jsx | Listing forms, images and item selection |
+| web/src/Trade.jsx | Negotiation, shipments, reviews and moderation |
+| config and security | BCrypt password hashes, signed JSON Web Tokens (JWTs), role and suspension checks |
+| controller | Six REST controllers validate input and call services |
+| service | Business rules, transactions and deadlock retries |
+| repository | Parameterized SQL, Spring JDBC row mapping and query logging |
+| model | Participants, account state and locked records |
+| dto | Request and response data transfer objects |
+| exception | HTTP status codes and English error messages |
 
-## Teklif kabulü
+DashboardService reads an account snapshot under repeatable-read isolation. It includes moderation data only for administrators. LegacyLabels translates earlier system values when reading records. The application preserves member content.
 
-1. Servis, alıcı kimliğini teklif taraflarıyla karşılaştırır.
-2. Kullanıcı satırlarını kimlik sırasıyla kilitler. Askı durumunu denetler.
-3. İlan satırlarını kimlik sırasıyla SELECT FOR UPDATE ile kilitler.
-4. Sahiplik, uygunluk, teklif sürümü ve Pending durumunu doğrular.
-5. Teklifi Accepted yapar. ShipmentPending takasını oluşturur.
-6. İlanları Locked yapar. Çakışan Pending teklifleri iptal eder.
-7. Bildirimleri kaydeder. Tek işlem bütün değişiklikleri birlikte onaylar.
+## Accepting an offer
 
-Bir adım başarısız olursa PostgreSQL işlem değişikliklerini geri alır.
-Sql, parametre değerlerini kaydetmeden sorgu şablonunu çalıştırma girişiminden hemen önce ayrı bağlantıda saklar.
-Günlük başarısız girişimleri de içerir. Günlük ekleme sorgusu kendisini kaydetmez.
+1. OfferController passes the request to OfferService through Writes.
+2. The service checks the receiver and locks both account rows in ascending ID order.
+3. It checks for suspended accounts and locks the listings in ascending ID order.
+4. It verifies ownership and availability on both sides of the offer.
+5. OfferRepository locks the offer. The service checks its Pending status and compares its xmin version with the submitted version.
+6. The transaction marks the offer Accepted, creates a ShipmentPending deal and locks all associated listings.
+7. It cancels conflicting pending offers and records notifications before commit.
 
-## Teslimat
+A failure rolls back the exchange. Writes retries a PostgreSQL deadlock in a fresh transaction, with three attempts in total. Sql records each statement template and timestamp through a separate connection pool before execution. The log excludes parameter values and its own insert statements.
 
-İki kod InTransit durumunu açar. İki teslim onayı Completed durumunu açar.
-Servis ilgili ilanları Traded yapar. user_ratings, alınan puanların ortalamasını hesaplar.
-İlk gönderimden önce iptal, ilanları Active durumuna döndürür.
-Gönderimden sonra Disputed durumu ilan kilitlerini korur. Yönetici çözümü onayladığında önceki gönderim adımı devam eder.
+## Delivery and reviews
+
+Before shipment, cancellation returns the listings to Active. After shipment, a dispute keeps the listings locked. An administrator can resume the trade without confirming delivery for either party.
+
+Two tracking numbers move the deal to InTransit. Two receipt confirmations move it to Completed and the listings to Traded. The user_ratings view calculates the average and count of received reviews.

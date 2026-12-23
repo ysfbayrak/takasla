@@ -1,12 +1,9 @@
-# Proje durumu
+# Project status
 
-FR1–FR10 ve UC01–UC08 akışlarını React, Spring Boot ve PostgreSQL ile uyguladım.
-Önceki backend içinden kimlik doğrulama ve doğrulama kurallarını uyarladım.
-Yerel derleme, PostgreSQL testleri ve iki oturumlu tarayıcı testi geçti.
+Takasla implements FR1–FR10 and UC01–UC08 with React, Spring Boot and PostgreSQL. The backend reuses compatible authentication logic from the earlier project.
 
-Kullanıcı localhost üzerinde arayüzü açtı. Ana sayfa ve katalog HTTP 200 döndürdü. Oturumsuz profil isteği HTTP 401 döndürdü.
-Konteyner durumu, yeniden başlatma sonrası veri kalıcılığı ve standart yük altında arama performansı doğrulama bekliyor.
-Önerilen deney, aynı veri kümesinde filtreli katalog sorgusunu indeksli ve indekssiz karşılaştırır.
-Deneyden önce yükü, örnek sayısını, önbellek koşullarını ve başarı ölçütlerini birlikte belirleyelim.
+The local build, integration tests and two-session browser workflow passed. On 23 December 2026, a separate Docker Compose deployment retained the sample listings after a restart. English labels and notifications passed the regression checks.
 
-[Gereksinimler](REQUIREMENTS.md) · [Mimari](ARCHITECTURE.md) · [Kararlar](DESIGN_DECISIONS.md) · [Sınırlamalar](KNOWN_LIMITATIONS.md) · [Teknik notlar](LEARNING_NOTES.md) · [Testler](TEST_RESULTS.md)
+The remaining performance question concerns the two-second search target. A controlled experiment should compare filtered queries with and without the relevant index. Define the workload, sample size, cache conditions and acceptance criteria before measuring.
+
+[Requirements](REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DESIGN_DECISIONS.md) · [Limitations](KNOWN_LIMITATIONS.md) · [Learning notes](LEARNING_NOTES.md) · [Test results](TEST_RESULTS.md)

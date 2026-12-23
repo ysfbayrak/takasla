@@ -22,8 +22,8 @@ function Thread({ o, me, run, request }) {
   }, [url]);
   return (
     <section className="thread">
-      <h3>Özel mesajlar</h3>
-      {!messages.length && <small>Henüz mesaj yok.</small>}
+      <h3>Private messages</h3>
+      {!messages.length && <small>No messages yet.</small>}
       {messages.map((m, i) => (
         <p key={i} className={m.sender_user_id === me ? "sent" : ""}>
           {m.content}
@@ -42,8 +42,14 @@ function Thread({ o, me, run, request }) {
           });
         }}
       >
-        <input required name="content" maxLength="2000" aria-label="Mesaj" placeholder="Mesaj yaz…" />
-        <button>Gönder</button>
+        <input
+          required
+          name="content"
+          maxLength="2000"
+          aria-label="Message"
+          placeholder="Write a message…"
+        />
+        <button>Send</button>
       </form>
     </section>
   );
@@ -74,7 +80,7 @@ export default function Trade({ o, user, open, mutate, profile, run, request }) 
           <React.Fragment key={role}>
             {!!i && <ArrowRightLeft />}
             <div>
-              <small>{i ? "Aldıklarım" : "Verdiklerim"}</small>
+              <small>{i ? "You receive" : "You give"}</small>
               <h3>
                 {items
                   .filter((x) => x.role === role)
@@ -87,26 +93,26 @@ export default function Trade({ o, user, open, mutate, profile, run, request }) 
       </div>
       <p>
         {amount === 0
-          ? "Sadece ürün takası"
-          : (amount > 0 ? "Ödeyeceğin fark · " : "Alacağın fark · ") + price(Math.abs(amount))}
+          ? "Items only"
+          : (amount > 0 ? "You pay · " : "You receive · ") + price(Math.abs(amount))}
       </p>
       <div className="actions">
         <button className="soft" onClick={() => toggle(!chat)}>
-          <MessageCircle size={17} /> Mesajlar
+          <MessageCircle size={17} /> Messages
         </button>
         {o.status === "Pending" &&
           (sender ? (
             <>
-              <button onClick={() => open({ type: "editOffer", offer: o })}>Düzenle</button>
+              <button onClick={() => open({ type: "editOffer", offer: o })}>Edit</button>
               <button className="danger" onClick={() => respond("cancel")}>
-                Teklifi iptal et
+                Cancel offer
               </button>
             </>
           ) : (
             <>
-              <button onClick={() => respond("accept")}>Kabul et</button>
+              <button onClick={() => respond("accept")}>Accept</button>
               <button className="danger" onClick={() => respond("reject")}>
-                Reddet
+                Decline
               </button>
             </>
           ))}
@@ -115,9 +121,9 @@ export default function Trade({ o, user, open, mutate, profile, run, request }) 
       {state && state !== "Cancelled" && (
         <section className="shipment">
           <p>
-            Gönderim kodun · {own || "Bekleniyor"}
+            Your tracking number · {own || "Pending"}
             <br />
-            Gelen kargo · {theirs || "Bekleniyor"}
+            Incoming shipment · {theirs || "Pending"}
           </p>
           {state === "ShipmentPending" && !own && (
             <form
@@ -131,39 +137,41 @@ export default function Trade({ o, user, open, mutate, profile, run, request }) 
                 name="value"
                 required
                 maxLength="100"
-                aria-label="Takip kodu"
-                placeholder="Takip kodu"
+                aria-label="Tracking number"
+                placeholder="Tracking number"
               />
-              <button>Kodu kaydet</button>
+              <button>Save tracking number</button>
             </form>
           )}
           <div className="actions">
             {state === "ShipmentPending" && !own && !theirs && (
               <button className="danger" onClick={() => mutate(url + "cancel", {})}>
-                Takası iptal et
+                Cancel trade
               </button>
             )}
             {state === "InTransit" &&
               (o[mine + "_received_at"] ? (
-                <small>Karşı tarafın onayı bekleniyor.</small>
+                <small>Waiting for the other person to confirm receipt.</small>
               ) : (
-                <button onClick={() => mutate(url + "receive", {})}>Teslim aldım</button>
+                <button onClick={() => mutate(url + "receive", {})}>Confirm receipt</button>
               ))}
             {(own || theirs) && ["ShipmentPending", "InTransit"].includes(state) && (
               <button className="danger" onClick={() => open({ type: "dispute", url: url + "dispute" })}>
-                Uyuşmazlık aç
+                Open dispute
               </button>
             )}
             {state !== "Disputed" && (
               <button className="link" onClick={() => open({ type: "report", deal: o.deal_id })}>
-                Takası bildir
+                Report trade
               </button>
             )}
           </div>
-          {state === "Disputed" && <p>Yönetici incelemesi sürüyor. İlanlar kilitli.</p>}
+          {state === "Disputed" && (
+            <p>An administrator is reviewing this dispute. The listings remain locked.</p>
+          )}
           {state === "Completed" &&
             (o.rating ? (
-              <p>Verdiğin puan · {o.rating}/5</p>
+              <p>Your rating · {o.rating}/5</p>
             ) : (
               <form
                 onSubmit={(e) => {
@@ -172,17 +180,17 @@ export default function Trade({ o, user, open, mutate, profile, run, request }) 
                 }}
               >
                 <label>
-                  Partnerini değerlendir
+                  Rate your trading partner
                   <select name="rating">
                     {[5, 4, 3, 2, 1].map((n) => (
                       <option value={n} key={n}>
-                        {n} yıldız
+                        {n} {n === 1 ? "star" : "stars"}
                       </option>
                     ))}
                   </select>
                 </label>
-                <textarea name="comment" aria-label="Yorum" placeholder="Yorumun" maxLength="2000" />
-                <button>Değerlendir</button>
+                <textarea name="comment" aria-label="Comment" placeholder="Your comment" maxLength="2000" />
+                <button>Submit review</button>
               </form>
             ))}
         </section>
@@ -196,11 +204,11 @@ export function Admin({ user, mutate }) {
   return (
     <div className="panels">
       <section>
-        <h2>Açık şikâyetler ({user.reports.length})</h2>
+        <h2>Open reports ({user.reports.length})</h2>
         {user.reports.map((r) => (
           <article key={r.report_id}>
             <b>
-              {r.username} · {r.title ? r.title + " (üye #" + r.owner + ")" : "Takas #" + r.deal_id}
+              {r.username} · {r.title ? r.title + " (member #" + r.owner + ")" : "Trade #" + r.deal_id}
             </b>
             <p>{r.reason}</p>
             <div className="actions">
@@ -208,47 +216,47 @@ export function Admin({ user, mutate }) {
                 <button
                   className="danger"
                   onClick={() => {
-                    if (window.confirm("İlan kaldırılsın ve gönderilmemiş takas iptal edilsin mi?"))
+                    if (window.confirm("Remove this listing and cancel the trade before shipment?"))
                       act(r.report_id, "removeBeforeShipment");
                   }}
                 >
-                  Takası iptal et ve ilanı kaldır
+                  Cancel trade and remove listing
                 </button>
               )}
               {r.listing_status === "Active" && (
                 <button className="danger" onClick={() => act(r.listing_id, "remove")}>
-                  İlanı kaldır
+                  Remove listing
                 </button>
               )}
-              <button onClick={() => act(r.report_id, "resolve")}>Çözüldü</button>
+              <button onClick={() => act(r.report_id, "resolve")}>Mark resolved</button>
               <button className="soft" onClick={() => act(r.report_id, "dismiss")}>
-                Reddet
+                Dismiss
               </button>
             </div>
           </article>
         ))}
-        <h2>Uyuşmazlıklar ({user.disputes.length})</h2>
+        <h2>Disputes ({user.disputes.length})</h2>
         {user.disputes.map((d) => (
           <article key={d.deal_id}>
             <b>
-              Takas #{d.deal_id} · Üyeler #{d.sender_user_id} ve #{d.receiver_user_id}
+              Trade #{d.deal_id} · Members #{d.sender_user_id} and #{d.receiver_user_id}
             </b>
             <p>
-              Kodlar · {d.sender_tracking_code || "—"} / {d.receiver_tracking_code || "—"}
+              Tracking numbers · {d.sender_tracking_code || "—"} / {d.receiver_tracking_code || "—"}
             </p>
-            <button onClick={() => act(d.deal_id, "resume")}>Çözümü onayla ve sürdür</button>
+            <button onClick={() => act(d.deal_id, "resume")}>Resolve dispute and resume trade</button>
           </article>
         ))}
       </section>
       <section>
-        <h2>Üyeler</h2>
+        <h2>Members</h2>
         {user.users.map((u) => (
           <article className="row" key={u.user_id}>
             <b>
               #{u.user_id} {u.username}
             </b>
             <button className="soft" onClick={() => act(u.user_id, u.is_suspended ? "restore" : "suspend")}>
-              {u.is_suspended ? "Etkinleştir" : "Askıya al"}
+              {u.is_suspended ? "Reactivate" : "Suspend"}
             </button>
           </article>
         ))}

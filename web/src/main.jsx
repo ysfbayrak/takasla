@@ -16,20 +16,20 @@ import Trade, { Admin } from "./Trade";
 import "./style.css";
 
 const titles = {
-  login: "Giriş yap",
-  register: "Üye ol",
-  new: "İlan ver",
-  edit: "İlanı düzenle",
-  detail: "İlan detayı",
-  offer: "Takas teklif et",
-  editOffer: "Teklifi düzenle",
-  report: "Şikâyet bildir",
-  dispute: "Uyuşmazlık aç",
-  profile: "Profil",
-  alerts: "Bildirimler",
-  remove: "İlanı kaldır",
+  login: "Sign in",
+  register: "Sign up",
+  new: "Post a listing",
+  edit: "Edit listing",
+  detail: "Listing details",
+  offer: "Make an offer",
+  editOffer: "Edit offer",
+  report: "Submit a report",
+  dispute: "Open dispute",
+  profile: "Profile",
+  alerts: "Notifications",
+  remove: "Remove listing",
 };
-const tabs = ["Keşfet", "Favoriler", "İlanlarım", "Takaslarım", "Yönetim"];
+const tabs = ["Explore", "Favorites", "My listings", "My trades", "Admin"];
 
 function App() {
   const [user, setUser] = useState(null),
@@ -78,10 +78,10 @@ function App() {
     });
     if (res.status === 401 && token) {
       if (token === sessionStorage.getItem("token")) logout();
-      throw Error("Oturum sona erdi. Tekrar giriş yapın.");
+      throw Error("Your session has expired. Sign in again.");
     }
     const result = await res.json().catch(() => null);
-    if (!res.ok) throw Error(result?.message || "İşlem tamamlanamadı. Bilgileri kontrol edin.");
+    if (!res.ok) throw Error(result?.message || "Something went wrong. Check your details and try again.");
     return result;
   }
   async function refresh() {
@@ -137,7 +137,7 @@ function App() {
       if (result?.token) sessionStorage.setItem("token", result.token);
       open(null);
       if (dest !== undefined) nav(dest);
-      done("İşlem tamamlandı.");
+      done("Done.");
       await refresh();
     });
   }
@@ -149,7 +149,7 @@ function App() {
     (i) =>
       (!cat || i.category === cat) &&
       (!cond || i.condition === cond) &&
-      (i.title + " " + i.description).toLocaleLowerCase("tr").includes(q.trim().toLocaleLowerCase("tr")),
+      (i.title + " " + i.description).toLocaleLowerCase("en").includes(q.trim().toLocaleLowerCase("en")),
   );
   const alerts = user?.notifications.filter((n) => !n.read_at).length;
   const notice = (
@@ -159,7 +159,7 @@ function App() {
           {error}
         </div>
       )}
-      {busy && <small role="status">İşleniyor…</small>}
+      {busy && <small role="status">Working…</small>}
     </>
   );
   return (
@@ -186,22 +186,26 @@ function App() {
           <div className="actions">
             {user ? (
               <>
-                <button aria-label="Bildirimler" className="icon" onClick={() => show({ type: "alerts" })}>
+                <button
+                  aria-label="Notifications"
+                  className="icon"
+                  onClick={() => show({ type: "alerts" })}
+                >
                   <Bell size={21} />
                   {!!alerts && <i>{alerts}</i>}
                 </button>
-                <button className="avatar" aria-label="Profil" onClick={() => profile(me)}>
-                  {user.username[0].toLocaleUpperCase("tr")}
+                <button className="avatar" aria-label="Profile" onClick={() => profile(me)}>
+                  {user.username[0].toLocaleUpperCase("en")}
                 </button>
               </>
             ) : (
               <button className="link" onClick={() => show({ type: "login" })}>
-                Giriş yap
+                Sign in
               </button>
             )}
             <button onClick={() => auth(() => show({ type: "new" }))}>
               <Plus size={18} />
-              İlan ver
+              Post a listing
             </button>
           </div>
         </div>
@@ -212,11 +216,11 @@ function App() {
         {tab === 0 && <Hero />}
         <div className="row heading">
           <h2>
-            {tab === 0 ? "Güncel ilanlar" : tabs[tab]} {tab < 3 && <small>{filtered.length}</small>}
+            {tab === 0 ? "Latest listings" : tabs[tab]} {tab < 3 && <small>{filtered.length}</small>}
           </h2>
           {tab === 3 && (
             <button className="soft" onClick={() => run(refresh)}>
-              Yenile
+              Refresh
             </button>
           )}
         </div>
@@ -227,15 +231,15 @@ function App() {
                 <Search size={20} />
                 <input
                   type="search"
-                  aria-label="İlan ara"
-                  placeholder="Ne arıyorsun?"
+                  aria-label="Search listings"
+                  placeholder="What are you looking for?"
                   value={q}
                   onChange={(e) => search(e.target.value)}
                 />
               </label>
               {[
-                ["category", "Tüm kategoriler", cat, category],
-                ["condition", "Tüm durumlar", cond, condition],
+                ["category", "All categories", cat, category],
+                ["condition", "All conditions", cond, condition],
               ].map(([key, text, value, set]) => (
                 <select key={key} aria-label={text} value={value} onChange={(e) => set(e.target.value)}>
                   <option value="">{text}</option>
@@ -263,7 +267,7 @@ function App() {
                   </button>
                   {tab !== 2 && (
                     <button
-                      aria-label={fav(item.listing_id) ? "Favoriden çıkar" : "Favoriye ekle"}
+                      aria-label={fav(item.listing_id) ? "Remove from favorites" : "Add to favorites"}
                       className="heart"
                       onClick={() =>
                         auth(() =>
@@ -296,19 +300,19 @@ function App() {
             <PackageOpen size={42} />
             <h3>
               {loading
-                ? "Yükleniyor…"
+                ? "Loading…"
                 : tab === 3
-                  ? "Henüz teklif yok"
+                  ? "No offers yet"
                   : tab === 1
-                    ? "Favori ilan bulunamadı"
-                    : "İlan bulunamadı"}
+                    ? "No favorites found"
+                    : "No listings found"}
             </h3>
             {!loading && (
               <button
                 className="soft"
                 onClick={() => (tab === 0 ? auth(() => show({ type: "new" })) : nav(0))}
               >
-                {tab === 0 ? "İlan oluştur" : "İlanları keşfet"}
+                {tab === 0 ? "Create a listing" : "Browse listings"}
               </button>
             )}
           </section>
@@ -327,16 +331,16 @@ function App() {
             >
               {type === "register" && (
                 <label>
-                  Kullanıcı adı
+                  Username
                   <input name="username" required maxLength="50" />
                 </label>
               )}
               <label>
-                E-posta
+                Email
                 <input name="email" required type="email" autoComplete="email" />
               </label>
               <label>
-                Parola
+                Password
                 <input
                   name="password"
                   required
@@ -352,7 +356,7 @@ function App() {
                 className="link"
                 onClick={() => show({ type: type === "login" ? "register" : "login" })}
               >
-                {type === "login" ? "Hesap oluştur" : "Giriş yap"}
+                {type === "login" ? "Create account" : "Sign in"}
               </button>
             </form>
           )}
@@ -380,15 +384,15 @@ function App() {
               <p>{l.description}</p>
               <button className="link" onClick={() => profile(l.user_id)}>
                 {l.username} <Star size={16} />
-                {l.rating_score ?? "Henüz puan yok"}
+                {l.rating_score ?? "No ratings yet"}
               </button>
               {l.status === "Active" && (
                 <div className="actions">
                   {l.user_id === me ? (
                     <>
-                      <button onClick={() => show({ type: "edit", listing: l })}>Düzenle</button>
+                      <button onClick={() => show({ type: "edit", listing: l })}>Edit</button>
                       <button className="danger" onClick={() => show({ type: "remove", listing: l })}>
-                        Kaldır
+                        Remove
                       </button>
                     </>
                   ) : (
@@ -404,18 +408,18 @@ function App() {
                         }
                       >
                         {me && !all.some((x) => x.user_id === me)
-                          ? "Önce kendi ilanını oluştur"
-                          : "Takas teklif et"}
+                          ? "Create your own listing first"
+                          : "Make an offer"}
                       </button>
                       <button
                         className="soft"
                         onClick={() => auth(() => show({ type: "report", listing: l }))}
                       >
-                        İlanı bildir
+                        Report listing
                       </button>
                       {user?.users && (
                         <button className="danger" onClick={() => show({ type: "remove", listing: l })}>
-                          Kaldır
+                          Remove
                         </button>
                       )}
                     </>
@@ -426,7 +430,7 @@ function App() {
           )}
           {type === "remove" && (
             <>
-              <p>{l.title} kaldırılacak. İlgili bekleyen teklifler iptal edilecek.</p>
+              <p>Removing “{l.title}” will cancel all pending offers for this listing.</p>
               <button
                 className="danger"
                 onClick={() =>
@@ -435,7 +439,7 @@ function App() {
                     : mutate("/admin/" + l.listing_id + "/remove", {})
                 }
               >
-                Kaldırmayı onayla
+                Confirm removal
               </button>
             </>
           )}
@@ -459,23 +463,24 @@ function App() {
               }}
             >
               <label>
-                Sorunu açıkla
+                Describe the issue
                 <textarea name="reason" required maxLength="2000" />
               </label>
-              <button>Yöneticiye gönder</button>
+              <button>Send to admin</button>
             </form>
           )}
           {type === "profile" && (
             <>
               <h3>{modal.person.username}</h3>
               <p>
-                ★ {modal.person.rating_score ?? "—"} · {modal.person.review_count} değerlendirme
+                ★ {modal.person.rating_score ?? "—"} · {modal.person.review_count}{" "}
+                {modal.person.review_count === 1 ? "review" : "reviews"}
               </p>
               {modal.person.user_id === me && (
                 <div className="actions">
-                  <button onClick={() => nav(3)}>Takas geçmişim</button>
+                  <button onClick={() => nav(3)}>Trade history</button>
                   <button className="soft" onClick={logout}>
-                    <LogOut size={16} /> Çıkış yap
+                    <LogOut size={16} /> Sign out
                   </button>
                 </div>
               )}
@@ -492,9 +497,9 @@ function App() {
           {type === "alerts" && (
             <>
               {alerts ? (
-                <button onClick={() => mutate("/read", {})}>Tümünü okundu işaretle</button>
+                <button onClick={() => mutate("/read", {})}>Mark all as read</button>
               ) : (
-                <p>Yeni bildirimin yok.</p>
+                <p>No new notifications.</p>
               )}
               {user.notifications.map((n) => (
                 <button

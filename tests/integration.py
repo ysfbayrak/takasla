@@ -181,3 +181,39 @@ assert offer(a,oid)['deal_status']=='Cancelled'
 assert sql(f'select status from listings where listing_id={source}')=='Active'
 assert sql(f'select status from listings where listing_id={target}')=='Removed'
 print('PASS: manual pre-shipment resolution')
+
+# Guard the public JSON contract when switching JDBC results to typed records.
+profile = api(b, f'users/{alice}')
+assert set(profile) == {'username', 'user_id', 'rating_score', 'review_count', 'reviews'}
+personal = api(a, 'me')
+assert set(personal) == set(profile) | {
+    'role', 'email', 'is_suspended', 'mine', 'favorites', 'notifications', 'offers'
+}
+assert personal['is_suspended'] is False
+assert set(api(admin, 'me')) == set(personal) | {'users', 'reports', 'disputes'}
+assert set(personal['mine'][0]) == {
+    'listing_id', 'user_id', 'title', 'description', 'category', 'condition',
+    'status', 'created_at', 'version', 'username', 'rating_score', 'images'
+}
+assert set(personal['offers'][0]) == {
+    'offer_id', 'sender_user_id', 'receiver_user_id', 'cash_difference', 'status',
+    'created_at', 'version', 'sender', 'receiver', 'deal_id', 'deal_status', 'items',
+    'sender_tracking_code', 'receiver_tracking_code', 'sender_received_at', 'receiver_received_at', 'rating'
+}
+assert isinstance(json.loads(personal['offers'][0]['items']), list)
+assert set(personal['notifications'][0]) == {
+    'notification_id', 'user_id', 'offer_id', 'content', 'created_at', 'read_at'
+}
+print('PASS: profile, dashboard, role visibility and JSON field names')
+
+# Historical system labels must render in English without rewriting user content.
+old_id = item(a, 'Vintage')
+sql(f"update listings set category='Kitap', condition='Yeni gibi' where listing_id={old_id}")
+old_listing = next(row for row in api(None, 'catalog?category=Books&condition=Like%20new')
+                   if row['listing_id'] == old_id)
+assert (old_listing['category'], old_listing['condition']) == ('Books', 'Like new')
+sql(f"insert into notifications(user_id,offer_id,content) values ({alice},{oid},'Yeni mesaj')")
+alerts = api(a,'me')['notifications']
+assert alerts[0]['content'] == 'New message'
+assert any(n['content'] == 'Offer accepted. Enter your tracking number.' for n in alerts)
+print('PASS: English labels, filters and notifications for existing and new records')

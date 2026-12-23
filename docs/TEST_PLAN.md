@@ -1,15 +1,12 @@
-# Doğrulama
+# Verification
 
-Önce README içindeki yerel derlemeyi tamamla. Maven, CoreTest sınıfını çalıştırır.
-Testler katılımcıları, farklı anahtarları ve kilitlenme hatasında deneme sınırını denetler.
+Build the project as described in the README. Maven runs CoreTest to check participant identity, the deadlock retry limit and token signature verification.
 
-## PostgreSQL ve tarayıcı
+## PostgreSQL and browser tests
 
-Linux proje kökünde yalnızca yerel, ayrılmış bir PostgreSQL 17 test kümesi kullan.
-psql, createdb, dropdb, curl, OpenSSL ve Python 3 gerekir.
-PostgreSQL yönetici hesabı yerel bağlantı kurabilmelidir.
-Test rolü yoksa betik rolü oluşturur. Mevcut rolün parolasını değiştirme.
-PGPORT değerini yerel test sunucusuna göre ayarla.
+Use a dedicated local PostgreSQL 17 cluster on Linux. Install psql, createdb, dropdb, curl, OpenSSL and Python 3. The administrator must have permission to create databases and roles.
+
+Use a trusted .env file. APP_DB_PASSWORD must match the password for takasla_app if the role already exists. Configure PGUSER and PGPORT for your test cluster.
 
 ```sh
 set -a
@@ -17,36 +14,40 @@ set -a
 set +a
 export PGUSER=postgres
 export PGPORT=5432
-./tests/run.sh
+sh tests/run.sh
 ```
 
-Betik yalnızca kendi oluşturduğu test veritabanını kaldırır. Test rolü kalır.
-Test başarısız olursa target/test-server.log dosyasını incele.
-Tarayıcı testi için Playwright ve Chromium gerekir.
+The script creates an isolated database and removes it on exit. It retains the application role. Inspect target/test-server.log if a test fails.
+
+For browser coverage, install Playwright and Chromium. Run the following commands from the project root.
 
 ```sh
 npm install --prefix target/browser --no-audit playwright@1.66.1
 target/browser/node_modules/.bin/playwright install chromium
-NODE_PATH="$PWD/target/browser/node_modules" BROWSER_TEST=1 ./tests/run.sh
+NODE_PATH="$PWD/target/browser/node_modules" BROWSER_TEST=1 sh tests/run.sh
 ```
 
-| Senaryo | Beklenen sonuç |
+| Phase 2 scenario | Expected result |
 |---|---|
-| İki bağımsız kabul isteği aynı ilanı kullanır | Bir takas oluşur. Diğer teklif iptal edilir. |
-| Gönderen başkasının ilanını sunar | Sunucu reddeder. |
-| Gönderen kabul edilen teklifi değiştirir | Sunucu reddeder. |
-| Katılımcı tamamlanmadan puan verir | Sunucu reddeder. |
-| Üçüncü kullanıcı mesaj gönderir | Sunucu reddeder. |
-| Geçici tetikleyici bildirim kaydını bozar | İşlem geri alınır. SQL günlüğü kalır. |
-| Sahip kilitli ilanını kaldırır | Sunucu reddeder. |
-| Katılımcı gönderimden sonra iptal ister | Sunucu reddeder. |
+| Two simultaneous acceptances share a listing | One deal remains. The other pending offer becomes Cancelled. |
+| The sender offers another member’s listing | Access denied. |
+| The sender edits an accepted offer | The server rejects the change. |
+| A participant reviews an incomplete deal | The server rejects the review. |
+| A third party sends a message | Access denied. |
+| A test trigger rejects a notification | The exchange rolls back. The SQL log retains the attempted insert. |
+| An owner removes a locked listing | The listing remains locked. |
+| A participant cancels after shipment | The server rejects the cancellation. |
 
-## İndeks deneyi
+## API and language checks
 
-Test kümesinde mevcut bir veritabanına bağlan. Komut geçici deney şemasını işlem sonunda geri alır.
+The integration suite checks profile, listing, offer and notification fields. Only administrators receive moderation data. The suite also checks English filters and earlier notification content. The browser test checks the document language and follows English controls through a complete trade.
+
+## Index plans
+
+Run the query fixture in a local test cluster. The transaction rolls back the fixture schema.
 
 ```sh
 psql -X -d postgres -f db/tests/plans.sql
 ```
 
-Sorgu planında seçilen indeks adını, satır sayısını ve yürütme süresini incele.
+Inspect each selected index, row count and execution time. These measurements cover individual SQL queries.

@@ -6,9 +6,9 @@ INSERT INTO users(username,email,password_hash) VALUES
 INSERT INTO listings(user_id,title,description,category,condition)
 SELECT u.user_id,p.title,p.description,p.category,p.condition
 FROM (VALUES
-('Deniz','Plak çalar','İki hız ayarı var. Pikap iğnesi yeni.','Elektronik','İyi'),
-('Ekin','Şehir bisikleti','Orta boy kadro, yedi vites.','Spor','Kullanılmış'),
-('Deniz','Okuma koltuğu','Açık yeşil kumaş, ahşap ayaklar.','Ev ve yaşam','Yeni gibi'),
-('Ekin','Fotoğraf makinesi','35 mm analog makine. Kılıfıyla birlikte.','Hobi','İyi')
+('Deniz','Record player','Two speeds and a new stylus.','Electronics','Good'),
+('Ekin','City bike','Medium frame with seven gears.','Sports','Used'),
+('Deniz','Reading chair','Light green fabric with wooden legs.','Home & living','Like new'),
+('Ekin','Film camera','35 mm film camera with a carrying case.','Hobbies','Good')
 ) p(name,title,description,category,condition) JOIN users u ON u.username=p.name;
 COMMIT;

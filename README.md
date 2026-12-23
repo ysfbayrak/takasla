@@ -1,15 +1,14 @@
 # Takasla
 
-Takasla, ikinci el eşyalar için çok ürünlü takas uygulamasıdır.
-React arayüzünü Spring Boot sunar. Spring JDBC, PostgreSQL sorgularını çalıştırır.
-Kullanıcılar kargo ve nakit farkı işlemlerini platform dışında gerçekleştirir.
+Takasla lets two people exchange secondhand items. An offer can include several items and a cash difference in Turkish lira (TRY). The participants arrange payments and shipping outside the application.
 
-## Docker Compose ile çalıştırma
+Spring Boot serves the React interface and the REST API. Spring JDBC connects to PostgreSQL. The interface, built-in messages and documentation use English. Members can write in any language.
 
-Linux üzerinde Docker Engine, Compose v2 ve OpenSSL gerekir. Komutları proje kökünde çalıştır.
-Bu çalışma dizininde yerel `.env` hazırdır. Dosyayı paylaşma.
+## Run with Docker Compose
 
-1. Yeni bir kopyada eksik değerleri oluştur. Komut mevcut parolaları korur.
+Use Linux with Docker Engine, Docker Compose v2 and OpenSSL. The first build requires internet access. Run the commands from the project root.
+
+1. Create local credentials. This command retains existing values. Keep the file private.
 
 ```sh
 (
@@ -24,35 +23,36 @@ Bu çalışma dizininde yerel `.env` hazırdır. Dosyayı paylaşma.
 )
 ```
 
-2. Yapılandırmayı kontrol et. Başarılı komut çıktı üretmez.
+2. Check the configuration. A successful check produces no output.
 
 ```sh
 docker compose config -q
 ```
 
-3. İlk kurulumda iki servisi başlat. Eski V1 veri birimin varsa önce aşağıdaki geçişi uygula.
+3. Build and start the services. For an older V1 database without the application role, follow the upgrade instructions below first.
 
 ```sh
 docker compose up --build -d
+docker compose ps
 ```
 
-4. [Takasla](http://localhost:8080) sayfasını aç. Boş veritabanında ilan listesi boş görünür.
-5. İki farklı tarayıcı oturumunda birer hesap oluştur.
-6. Her hesapla bir ilan yayınla.
-7. Keşfet sayfasında diğer hesabın ilanına teklif ver.
-8. Diğer oturumda Takaslarım sayfasından teklifi kabul et.
-9. Her iki hesapta takip kodlarını gir.
-10. Paketleri aldıktan sonra teslimatı onayla.
-11. Takas partnerini değerlendir.
+4. Open [Takasla](http://localhost:8080). A fresh database contains no listings.
+5. Open a private browser window for a second account.
+6. Select **Sign in**, then **Create account** in each window.
+7. Use **Post a listing** to publish one item per account.
+8. Find the other item under **Explore** and select **Make an offer**.
+9. Open **My trades** in the other window. Select **Refresh**, then **Accept**.
+10. Enter a tracking number for each outgoing shipment.
+11. Select **Confirm receipt** after each delivery.
+12. Rate the other participant once both parties confirm receipt.
 
-Arayüz verileri 20 saniyede bir yeniler. Takaslarım sayfasındaki Yenile düğmesi anında güncelleme başlatır.
-İlk yüklemede hata görürsen `docker compose logs app db` çıktısını incele.
-Çalışma sonunda `docker compose stop` komutunu kullan. Veri birimini silme.
+The dashboard refreshes every 20 seconds while the tab is visible. Use `docker compose logs app db` to inspect startup errors. Run `docker compose stop` to stop the services and retain the database.
 
-### Mevcut V1 veritabanı
+### Existing installations
 
-Önce yedek al. İlk kurulum betiği mevcut veri dizininde tekrar çalışmaz.
-Eski POSTGRES_PASSWORD değerini koru. APP_DB_PASSWORD, mevcut takasla_app parolasıyla eşleşmelidir.
+Keep the existing .env file and database volume. Rebuild the application with `docker compose up --build -d app`. The application displays earlier system labels in English without rewriting historical records.
+
+For a V1 database without role grants, back up the database first. Keep POSTGRES_PASSWORD unchanged. APP_DB_PASSWORD must match any existing takasla_app role.
 
 ```sh
 docker compose up -d --wait db
@@ -60,43 +60,36 @@ docker compose exec -T db psql -X -1 -v ON_ERROR_STOP=1 -U postgres -d takasla -
 docker compose up --build -d app
 ```
 
-Bu işlem uygulama rolünü ve izinlerini hazırlar. V1 tablolarını yeniden oluşturmaz.
+### Administrator access
 
-### Yönetici
-
-Önce uygulamada kendi hesabını oluştur. Aşağıdaki örnek adresi doğruladığın hesap adresiyle değiştir.
-Komut yalnızca yerel geliştirme ortamında yönetici yetkisi verir. Beklenen çıktı `UPDATE 1`.
+Register a separate account. Replace the example address with the verified email of that account. Run this command only on your development database. Expect `UPDATE 1`.
 
 ```sh
 docker compose exec -T db psql -U postgres -d takasla -v ON_ERROR_STOP=1 <<'SQL'
-UPDATE users SET role='Admin' WHERE email='hesabim@example.org';
+UPDATE users SET role='Admin' WHERE email='moderator@example.org';
 SQL
 ```
 
-Sayfayı yenile. Yönetim bölümünde şikâyetleri, uyuşmazlıkları ve üyeleri incele.
+Refresh the page and open **Admin** to review reports and manage suspensions.
 
-### İsteğe bağlı geliştirme verisi
+### Optional sample data
 
-Sadece boş geliştirme ortamında bir kez çalıştır. Örnek hesapların kullanılabilir parolası yoktur.
-Gerçek takas testi için kendi hesaplarını kullan.
+Run this command once in an empty development database. The sample accounts have no usable passwords. Use your own accounts to test a trade.
 
 ```sh
 docker compose exec -T db psql -U postgres -d takasla < db/dev.sql
 ```
 
-## Yerel derleme
+## Local build
 
-Java 21 geliştirme kiti, Maven 3.9 ve Node.js 22 gerekir.
-Önce arayüzü derle. Maven arayüzü aynı JAR dosyasına ekler.
+Use JDK 21, Maven 3.9 and Node.js 22. Build the interface before packaging the application.
 
 ```sh
 (cd web && npm ci && npm run build)
-mvn clean package
+mvn package
 ```
 
-Bağımsız PostgreSQL 17 ortamında boş bir takasla veritabanı kullan.
-Şemayı ve rolü yalnızca ilk kurulumda yönetici hesabıyla oluştur.
-Aşağıdaki komutlar yalnızca kendin oluşturduğun güvenilir .env dosyası içindir.
+For a separate PostgreSQL 17 instance, create an empty database named takasla. Use a local administrator for initial setup. Only source a trusted .env file. Skip the psql command if you already installed the schema and role.
 
 ```sh
 set -a
@@ -109,4 +102,4 @@ export SPRING_DATASOURCE_PASSWORD="$APP_DB_PASSWORD"
 SERVER_ADDRESS=127.0.0.1 java -jar target/takasla-1.0.0.jar
 ```
 
-[Mimari](docs/ARCHITECTURE.md) · [Test planı](docs/TEST_PLAN.md) · [Sonuçlar](docs/TEST_RESULTS.md) · [Proje durumu](docs/PROGRESS.md)
+[Architecture](docs/ARCHITECTURE.md) · [Test plan](docs/TEST_PLAN.md) · [Results](docs/TEST_RESULTS.md) · [Project status](docs/PROGRESS.md)

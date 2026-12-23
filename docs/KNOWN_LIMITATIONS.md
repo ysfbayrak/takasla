@@ -1,11 +1,10 @@
-# Bilinen sınırlar
+# Known limitations
 
-- Localhost yanıt veriyor. Test oturumunun Docker soketine erişimi yok. Konteyner durumu ve veri birimi kalıcılığı doğrulama bekliyor.
-- Katalog ve kullanıcı paneli sayfalama kullanmıyor. Büyük veri kümelerinde bellek, sorgu günlüğü ve ağ yükü artabilir.
-- Standart kullanıcı yükünü henüz tanımlamadık. İki saniyelik arama hedefi açık kalıyor.
-- Tarayıcı testleri Chromium ile sınırlı. Fiziksel telefon ve diğer tarayıcılar test bekliyor.
-- JWT tarayıcı sekmesinin sessionStorage alanında durur. Çıkış işlemi sunucuda token iptali yapmaz.
-- Yerel kurulum HTTPS sağlamaz. İnternete açık dağıtım ve üretim güvenlik incelemesi kapsam dışıdır.
-- Görseller harici HTTPS adresleri kullanır. Uygulama dosya barındırmaz.
-- Yönetici uyuşmazlıkta gönderim sürecini sürdürebilir. Kayıp paket için kalıcı kapatma kuralı raporlarda açık değildir.
-- Otomatik teklif süresi ve sahte takip kodu yaptırımları Phase 1 içinde açık sorulardır.
+- The catalog and dashboard load complete result sets. Large datasets may increase memory use, traffic and log volume.
+- The standard workload remains undefined. The two-second search target still requires a load test.
+- Browser tests cover Chromium and a mobile viewport. Physical phones and other browsers remain untested.
+- Sign-out clears the token from sessionStorage. A previously copied token remains valid until expiry unless the account is suspended.
+- Local deployment uses HTTP. Public deployment and production security review remain outside the project scope.
+- Listings use external HTTPS image links. The application does not host image files.
+- Administrators can resume disputed shipments. The reports do not specify a final settlement rule for permanently lost parcels.
+- Phase 1 leaves automatic offer expiry and penalties for false tracking numbers open.

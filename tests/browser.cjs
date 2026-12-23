@@ -15,17 +15,19 @@ async function member(page, name) {
     if (r.status() >= 400) console.error(r.status(), r.url());
   });
   await page.goto(url);
-  await click(page, "Giriş yap");
-  await click(page, "Hesap oluştur");
-  await fill(page, "Kullanıcı adı", name + suffix);
-  await fill(page, "E-posta", name + suffix + "@example.org");
-  await fill(page, "Parola", password);
-  await click(page, "Üye ol");
-  await page.getByLabel("Profil", { exact: true }).waitFor();
-  await click(page, "İlan ver");
-  await fill(page, "İlan başlığı", name + suffix);
-  await fill(page, "Açıklama", "İyi durumda");
-  await click(page, "İlanı kaydet");
+  assert.equal(await page.locator("html").getAttribute("lang"), "en");
+  await page.getByText("Find what you need.", { exact: true }).waitFor();
+  await click(page, "Sign in");
+  await click(page, "Create account");
+  await fill(page, "Username", name + suffix);
+  await fill(page, "Email", name + suffix + "@example.org");
+  await fill(page, "Password", password);
+  await click(page, "Sign up");
+  await page.getByLabel("Profile", { exact: true }).waitFor();
+  await click(page, "Post a listing");
+  await fill(page, "Listing title", name + suffix);
+  await fill(page, "Description", "In good condition");
+  await click(page, "Save listing");
   await page
     .getByText(name + suffix, { exact: true })
     .first()
@@ -45,30 +47,30 @@ async function main() {
   try {
     await member(b, "Lens");
     await member(a, "Camera");
-    await click(a, "Keşfet");
-    await fill(a, "İlan ara", "Lens" + suffix);
+    await click(a, "Explore");
+    await fill(a, "Search listings", "Lens" + suffix);
     await a.locator(".product h3").first().click();
-    await click(a, "Takas teklif et");
+    await click(a, "Make an offer");
     await a.getByRole("checkbox").first().check();
-    await click(a, "Teklifi gönder");
-    await a.getByText("Beklemede", { exact: true }).waitFor();
-    await click(b, "Takaslarım");
-    await click(b, "Yenile");
-    await click(b, "Kabul et");
-    await b.getByText("Kargo bekleniyor", { exact: true }).first().waitFor();
+    await click(a, "Send offer");
+    await a.getByText("Pending", { exact: true }).waitFor();
+    await click(b, "My trades");
+    await click(b, "Refresh");
+    await click(b, "Accept");
+    await b.getByText("Awaiting shipment", { exact: true }).first().waitFor();
     for (const p of [a, b]) {
-      await click(p, "Yenile");
-      await fill(p, "Takip kodu", p === a ? "TR123" : "TR456");
-      await click(p, "Kodu kaydet");
-      await p.getByText(/Gönderim kodun · TR/).waitFor();
+      await click(p, "Refresh");
+      await fill(p, "Tracking number", p === a ? "TR123" : "TR456");
+      await click(p, "Save tracking number");
+      await p.getByText(/Your tracking number · TR/).waitFor();
     }
     for (const p of [a, b]) {
-      await click(p, "Yenile");
-      await click(p, "Teslim aldım");
-      await p.getByText(/Karşı tarafın onayı|^Tamamlandı$/).waitFor();
+      await click(p, "Refresh");
+      await click(p, "Confirm receipt");
+      await p.getByText(/Waiting for the other person|^Completed$/).waitFor();
     }
-    await click(b, "Değerlendir");
-    await b.getByText(/Verdiğin puan/).waitFor();
+    await click(b, "Submit review");
+    await b.getByText(/Your rating/).waitFor();
     assert(await a.evaluate(() => document.body.scrollWidth <= innerWidth));
     console.log("PASS mobile and desktop exchange");
   } catch (e) {

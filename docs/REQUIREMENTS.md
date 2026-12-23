@@ -1,23 +1,18 @@
-# Takasla gereksinimleri
+# Requirements
 
-Çelişkilerde Phase 2 önceliklidir. Bölüm 3.1–3.4 ilk şemayı tanımlar.
+Phase 1 defines the workflows. Phase 2 takes precedence where the reports differ.
 
-- FR1, FR2, FR7 ve UC01–UC03 için kullanıcıları, ilanları, görselleri ve favorileri sakla.
-- FR3–FR6 ve UC04–UC05 için çok ürünlü teklifleri, mesajları ve takasları sakla.
-- FR8–FR9 ve UC06–UC07 için takip kodlarını, teslim onaylarını ve değerlendirmeleri sakla.
-- FR10 ve UC08 için hesap durumunu, ilan durumunu ve şikâyetleri sakla.
-- Bildirimlere ve uygulama sorgu kayıtlarına ayrı tablolar ayır.
-- 12 tablo, 8 ikincil indeks ve bir puan görünümü oluştur.
+| Requirements | Use cases | Acceptance criteria |
+|---|---|---|
+| FR1 | UC01 | Register, sign in, view profiles, inspect average ratings and access personal trade history. |
+| FR2, FR7 | UC02, UC03 | Manage listings with up to five images. Search and filter active items by category and condition. Save favorites. |
+| FR3, FR4, FR6 | UC04, UC05 | Exchange private messages. Propose one or more items per side and an optional signed cash difference. The sender can edit or cancel a pending offer. The receiver can accept, decline or ignore it. |
+| FR5 | UC05 | Accept an offer atomically. Lock the listings, prevent overlapping active deals and cancel competing offers. |
+| FR8, FR9 | UC06, UC07 | Both parties enter tracking numbers and confirm receipt. Each party can then submit one rating from 1 to 5 and an optional comment. |
+| FR10 | UC08 | Administrators can remove listings, review reports and suspend accounts. Owners can remove their own active listings. |
 
-Phase 1, standart yükte arama için iki saniye sınırı belirler. Yük tanımı henüz açık.
+Phase 2 requires 12 tables, eight secondary indexes, the user_ratings view, timestamped SQL logs, notifications and reports with exactly one target.
 
-## Kabul kuralları
+Passwords require hashing. The interface must support desktop and mobile browsers. The search target is two seconds under standard load. The workload remains undefined.
 
-- FR1 ve UC01, güvenli giriş, diğer kullanıcıların profilleri, puanlar ve kişisel geçmiş gerektirir.
-- FR2, FR7, UC02 ve UC03, en fazla beş görsel, ilan yönetimi, aktif ilan filtresi ve favoriler gerektirir.
-- FR3, FR4, FR6, UC04 ve UC05, iki taraflı ürünler, işaretli nakit farkı ve özel mesajlar gerektirir.
-- Alıcı teklif kabul veya ret işlemini yapabilir. Gönderen bekleyen teklifi düzenleyebilir veya iptal edebilir.
-- FR5, kabul sırasında tek etkin takas, ilan kilitleri ve çakışan tekliflerin atomik iptalini gerektirir.
-- FR8, FR9, UC06 ve UC07, iki takip kodu ve iki onay gerektirir. Her taraf bir kez 1–5 puan verebilir.
-- FR10 ve UC08, ilan kaldırma ve hesap askıya alma yetkisini yöneticiye verir. İlan sahibi kendi aktif ilanını kaldırabilir.
-- Phase 2, durum bildirimleri, tek hedefli şikâyetler ve zaman damgalı SQL kayıtları gerektirir.
+The platform excludes payment processing, carrier integration and automatic arbitration.

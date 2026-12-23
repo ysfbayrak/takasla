@@ -1,27 +1,23 @@
-# Tasarım kararları
+# Design decisions
 
-## Proje sorumlusunun kararları
+## Approved choices
 
-- Phase 2, çelişkilerde Phase 1 gereksinimlerinin önüne geçer.
-- Spring JDBC ve elle yazılan parametreli SQL kullan.
-- Docker Compose ve sürümlü SQL dosyaları kullan. Mevcut veritabanlarında güncellemeleri elle uygula.
-- secure_commerce-master.zip içindeki uyumlu kodları kullan.
+The project owner selected Spring JDBC, Docker Compose and versioned SQL scripts. Phase 2 requires PostgreSQL and manually written queries. The project owner approved reuse of compatible authentication code and the separation of backend packages.
 
-## Uygulama seçimleri
+## Implementation choices
 
-- Java 21 ve Spring Boot 3.5.11 kullandım. Eski proje Java 17 ve Spring Boot 4.1.0 tanımlıyordu.
-- Eski LoginRequest doğrulamasını, BCrypt kullanımını, JWT imzalama akışını ve hata eşlemelerini uyarladım.
-- Giriş yolu /api/login oldu. Eski projedeki farklı güvenlik ve giriş yollarını taşımadım.
-- JWT bir saat geçerlidir. Her istek kullanıcı rolünü ve askı durumunu veritabanından okur.
-- PostgreSQL 17 üzerinde users.role tek değer taşır. Sepet, sipariş, Hibernate, sabit parolalar ve eski anahtarlar kapsam dışıdır.
-- React dosyalarını aynı JAR içinde sunuyorum. Bu seçim ayrı bir web sunucusu gerektirmez.
-- Tek para birimi Türk lirasıdır. Pozitif farkı gönderen, negatif farkı alıcı öder.
-- Yönetici, şikâyet üzerine gönderilmemiş takası iptal ederek kilitli ilanı kaldırabilir.
-- Gönderim sonrasında yönetici uyuşmazlığı çözerse süreç mevcut kodlarla devam eder. Sistem taraflar adına teslim onayı vermez.
+- Java 21 and Spring Boot 3.5.11 run the server. The earlier project used Java 17 and Spring Boot 4.1.0.
+- The application reuses request validation, BCrypt password handling, token signing and error mapping. The login endpoint is /api/login.
+- Tokens expire after one hour. Each authenticated request checks the current role and suspension state in PostgreSQL.
+- Each account has one role. The application excludes shopping carts, orders, ORM persistence, embedded passwords and old signing keys.
+- The executable JAR contains the React build. A separate frontend server is unnecessary.
+- The currency is TRY. A positive amount means the sender pays the receiver. A negative amount reverses the direction.
+- An administrator may remove a reported locked listing before shipment by cancelling the deal. After shipment, dispute resolution can resume the delivery process.
+- Six controllers handle HTTP requests. Five repositories contain the domain queries. Sql provides common execution and logging. DataClassRowMapper maps result columns to typed records.
+- English is the application language. Earlier built-in categories, item conditions and notifications display in English without a database migration.
 
-## Şema yönetimi
+## Schema updates
 
-Flyway otomatik sürüm takibi sağlar. Seçilen yöntemde geliştirici son uygulanan sürümü kaydeder.
-V1 dosyasını değiştirme. Yeni sürümü ayrı SQL dosyasına yaz.
-Yeni kurulumu desteklemek için db/init.sh ve db/tests/setup.sql dosyalarına yeni sürümü ekle.
-Mevcut ortamı yedekle. Yeni sürümü psql -X -1 -v ON_ERROR_STOP=1 ile yalnızca bir kez uygula.
+The team tracks applied SQL versions manually. Flyway would automate version tracking but would require another tool.
+
+Keep V1 unchanged. Create a separate file for each new version. Add it to db/init.sh and db/tests/setup.sql in order. Back up existing databases. Apply each new script once with psql -X -1 -v ON_ERROR_STOP=1.

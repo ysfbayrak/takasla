@@ -1,21 +1,24 @@
-# Teknik notlar
+# Engineering notes
 
-- CHECK tek satırdaki değerleri sınırlar. UNIQUE birden fazla satır arasında tekrarları önler.
-- Görsel konumu 1–5 arasındadır. İlan ve konum çifti benzersizdir. Bu iki kural altıncı görseli engeller.
-- LEFT JOIN, puansız kullanıcıları sonuçta tutar. COUNT(review_id) boş eşleşmeyi saymaz.
-- ROLLBACK satır değişikliklerini geri alır. PostgreSQL kimlik dizileri ilerlemeye devam eder.
+## Database constraints
 
-## Uygulama
+CHECK constrains values in one row. UNIQUE prevents duplicate keys across rows. Positions 1 through 5 and a unique listing-position pair limit a listing to five images.
 
-- SELECT FOR UPDATE, işlem bitene kadar çakışan satır değişikliklerini bekletir. Servis bekleme sonrasında durumu yeniden doğrular.
-- xmin, PostgreSQL satır sürümünü ayırt etmeye yarar. Uygulama eski ekran verisiyle yeni teklifi kabul etmeyi engeller.
-- PostgreSQL 40P01 kodu kilitlenme döngüsünü belirtir. Writes, yeni denemeyi önceki işlem kapandıktan sonra başlatır.
-- Ayrı bağlantı havuzu günlük kaydını iş işleminden ayırır. Bu seçim sorgu başına ek bir yazma işlemi gerektirir.
+A LEFT JOIN retains members who have no reviews. COUNT(review_id) ignores the null row produced by an unmatched join. A rollback reverses row changes but does not rewind PostgreSQL identity sequences.
 
-## Bilgi kontrolü
+## Transactions
 
-1. Teklif kimliğinin benzersiz olması aynı ilanın iki takasta yer almasını neden engellemez?
-2. Kullanıcı satırlarını hangi sırayla kilitliyoruz? Sıra neden önemlidir?
-3. Gönderici teklifi değiştirdikten sonra eski kabul isteği nasıl reddedilir?
-4. SQL kaydı başarısız işlemden sonra nasıl kalır?
-5. İki teslim onayını aynı anda alırsak hangi satır kilidi veri kaybını engeller?
+SELECT FOR UPDATE blocks conflicting writes until the transaction ends. The service checks availability after acquiring locks. The xmin field identifies the row version that the receiver reviewed.
+
+PostgreSQL reports a deadlock with SQLSTATE 40P01. Writes retries outside UnitOfWork after rollback. A separate logging pool retains failed attempts at the cost of an extra write per statement.
+
+## Review questions
+
+1. Why can two different offers refer to the same listing despite a unique deal per offer?
+2. How does the service order account locks?
+3. What prevents acceptance of a stale proposal?
+4. Why does the log survive rollback?
+5. Which lock protects simultaneous delivery confirmations?
+6. How do OfferController and OfferService divide their responsibilities?
+7. Which mapping can break if a query changes a column alias?
+8. Why must a deadlock retry start a new transaction?

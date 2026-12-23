@@ -20,3 +20,7 @@
 The fixture inserted 30,000 listings and 10,000 deals. PostgreSQL used all eight intended indexes. Individual execution times ranged from 0.007 to 0.087 ms in one run of the English build.
 
 The earlier run on 22 December recorded 0.008 to 0.095 ms. The refactor run recorded 0.009 to 0.099 ms. These single runs do not establish a speed difference. They exclude network and rendering time. The two-second search target under standard load remains unverified.
+
+## Phase III
+
+PostgreSQL 17.12 passed the new object tests on a fresh database and after a populated V1 upgrade. The migration rollback restored V1. The unit, HTTP, concurrency, SQL logging and Chromium regressions passed. See [Phase III database changes](PHASE3_DATABASE.md) for object-level results.

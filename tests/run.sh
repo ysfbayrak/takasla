@@ -25,6 +25,7 @@ cleanup() {
 trap cleanup EXIT
 psql -qX -1 -v ON_ERROR_STOP=1 -d "$TEST_DB" -f db/tests/setup.sql
 psql -qX -d "$TEST_DB" -f db/tests/schema.sql
+psql -qX -d "$TEST_DB" -f db/tests/phase3.sql
 psql -qX -d "$TEST_DB" -f db/dev.sql
 java -jar target/takasla-1.0.0.jar >target/test-server.log 2>&1 &
 app_pid=$!

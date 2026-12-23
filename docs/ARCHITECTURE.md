@@ -36,3 +36,7 @@ A failure rolls back the exchange. Writes retries a PostgreSQL deadlock in a fre
 Before shipment, cancellation returns the listings to Active. After shipment, a dispute keeps the listings locked. An administrator can resume the trade without confirming delivery for either party.
 
 Two tracking numbers move the deal to InTransit. Two receipt confirmations move it to Completed and the listings to Traded. The user_ratings view calculates the average and count of received reviews.
+
+## Phase III database objects
+
+The repository reads catalog and offer data from listing_details and offer_details. Spring retains participant filtering and the transaction boundary. Stored procedures cancel conflicting offers and notify both parties. Three triggers validate deals, messages and reviews. Physical deletion cascades only to listing images and favorites. See [Phase III database changes](PHASE3_DATABASE.md).

@@ -99,6 +99,8 @@ assert sql(f"select count(*) from deals where offer_id={o1}")=='0'
 assert sql(f"select count(*) from offers where offer_id in ({o1},{o2}) and status='Pending'")=='2'
 assert sql(f"select count(*) from listings where listing_id in ({x},{y},{z}) and status='Active'")=='3'
 assert int(sql("select count(*) from sql_query_log where sql_text like 'INSERT INTO deals%'"))>=1
+for statement in ('CALL public.cancel_conflicting_offers(?)', 'CALL public.notify_offer_parties(?, ?)'):
+    assert int(sql(f"select count(*) from sql_query_log where sql_text='{statement}'")) >= 1
 
 barrier = threading.Barrier(2)
 

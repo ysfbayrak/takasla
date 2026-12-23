@@ -16,18 +16,14 @@ public class ListingRepository {
     this.db = db;
   }
 
-  static final String LISTINGS = """
-  SELECT l.*, l.xmin::text AS version, u.username, r.rating_score,
-    (SELECT json_agg(i.image_url ORDER BY i.position)::text FROM listing_images i WHERE i.listing_id=l.listing_id) images
-  FROM listings l JOIN users u USING(user_id) JOIN user_ratings r USING(user_id)
-  """;
+  static final String LISTINGS = "SELECT l.* FROM listing_details l ";
 
   public List<ListingView> search(String q, String category, String condition) {
     return db.rows(
       ListingView.class,
       LISTINGS +
         """
-        WHERE l.status='Active' AND NOT u.is_suspended
+        WHERE l.status='Active' AND NOT l.is_suspended
         AND (?='' OR l.category IN (?,?)) AND (?='' OR l.condition IN (?,?))
         AND strpos(lower(l.title || ' ' || l.description),lower(?))>0
         ORDER BY l.listing_id DESC
@@ -84,30 +80,12 @@ public class ListingRepository {
     db.update("UPDATE listings SET status='Removed' WHERE listing_id=?", id);
   }
 
-  public List<Long> pendingOffers(long listing) {
-    return db.values(
-      Long.class,
-      """
-      SELECT o.offer_id FROM offers o JOIN offer_items i USING(offer_id)
-      WHERE i.listing_id=? AND o.status='Pending' ORDER BY o.offer_id FOR UPDATE OF o
-      """,
-      listing
-    );
-  }
-
-  public void cancel(long id) {
-    db.update("UPDATE offers SET status='Cancelled' WHERE offer_id=?", id);
+  public void cancelConflicts(long listing) {
+    db.update("CALL public.cancel_conflicting_offers(?)", listing);
   }
 
   public void notifyBoth(long id, String text) {
-    db.update(
-      """
-      INSERT INTO notifications(user_id,offer_id,content)
-      SELECT unnest(ARRAY[sender_user_id,receiver_user_id]),offer_id,? FROM offers WHERE offer_id=?
-      """,
-      text,
-      id
-    );
+    db.update("CALL public.notify_offer_parties(?, ?)", id, text);
   }
 
   public void favorite(long me, long id) {

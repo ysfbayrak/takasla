@@ -66,11 +66,7 @@ public class ListingService {
   }
 
   public void cancelConflicts(long listing) {
-    var conflicts = store.pendingOffers(listing);
-    for (long id : conflicts) {
-      store.cancel(id);
-      notifyBoth(id, "The listing is no longer available. The offer was cancelled.");
-    }
+    store.cancelConflicts(listing);
   }
 
   public void notifyBoth(long id, String text) {

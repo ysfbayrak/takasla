@@ -73,14 +73,9 @@ public class DashboardRepository {
     return db.rows(
       OfferView.class,
       """
-      SELECT o.*,o.xmin::text AS version,s.username AS sender,r.username AS receiver,
-          d.deal_id,d.status AS deal_status,d.sender_tracking_code,d.receiver_tracking_code,
-          d.sender_received_at,d.receiver_received_at,v.rating,
-          (SELECT json_agg(json_build_object('id',l.listing_id,'title',l.title,'role',i.role)
-               ORDER BY i.offer_item_id)::text FROM offer_items i JOIN listings l USING(listing_id)
-               WHERE i.offer_id=o.offer_id) items
-      FROM offers o JOIN users s ON s.user_id=o.sender_user_id JOIN users r ON r.user_id=o.receiver_user_id
-      LEFT JOIN deals d USING(offer_id) LEFT JOIN reviews v ON v.deal_id=d.deal_id AND v.reviewer_user_id=?
+      SELECT o.*, v.rating
+      FROM offer_details o
+      LEFT JOIN reviews v ON v.deal_id=o.deal_id AND v.reviewer_user_id=?
       WHERE o.sender_user_id=? OR o.receiver_user_id=? ORDER BY o.offer_id DESC
       """,
       me,

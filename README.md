@@ -29,7 +29,7 @@ Use Linux with Docker Engine, Docker Compose v2 and OpenSSL. The first build req
 docker compose config -q
 ```
 
-3. Build and start the services. For an older V1 database without the application role, follow the upgrade instructions below first.
+3. Build and start the services. For a V1 database, follow the upgrade instructions below first.
 
 ```sh
 docker compose up --build -d
@@ -50,15 +50,19 @@ The dashboard refreshes every 20 seconds while the tab is visible. Use `docker c
 
 ### Existing installations
 
-Keep the existing .env file and database volume. Rebuild the application with `docker compose up --build -d app`. The application displays earlier system labels in English without rewriting historical records.
-
-For a V1 database without role grants, back up the database first. Keep POSTGRES_PASSWORD unchanged. APP_DB_PASSWORD must match any existing takasla_app role.
+Keep the existing .env file and database volume. Back up the database before an upgrade.
+For V1 only, stop the application and apply [Phase III](docs/PHASE3_DATABASE.md) once before starting the new build.
+If the V1 application role is missing, run `/setup/role.sql` in the database container before V2.
+The existing takasla_app password must match APP_DB_PASSWORD.
 
 ```sh
+docker compose stop app
 docker compose up -d --wait db
-docker compose exec -T db psql -X -1 -v ON_ERROR_STOP=1 -U postgres -d takasla -f /setup/role.sql
+docker compose exec -T db psql -X -1 -v ON_ERROR_STOP=1 -U postgres -d takasla -f /migrations/V2__phase3.sql
 docker compose up --build -d app
 ```
+
+For a database already on V2, only run `docker compose up --build -d app`.
 
 ### Administrator access
 
